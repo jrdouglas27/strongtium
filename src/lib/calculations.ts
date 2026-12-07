@@ -1,14 +1,14 @@
 import { RoutineDueStatus } from '../types/workout';
 
 /**
- * Calculate Estimated 1 Rep Max (1RM) using Epley's formula.
- * Formula: 1RM = Weight * (1 + Reps / 30)
+ * Calculate Estimated 1 Rep Max (1RM) using Mayhew's formula.
+ * Formula: 1RM = (100 * Weight) / (52.2 + 41.9 * exp(-0.055 * Reps))
  */
 export function calculate1RM(weight: number, reps: number): number {
   if (weight <= 0 || reps <= 0) return 0;
   if (reps === 1) return weight;
-  const epley = weight * (1 + reps / 30);
-  return Math.round(epley * 10) / 10;
+  const mayhew = (100 * weight) / (52.2 + 41.9 * Math.exp(-0.055 * reps));
+  return Math.round(mayhew * 10) / 10;
 }
 
 /**

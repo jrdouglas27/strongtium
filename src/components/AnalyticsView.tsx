@@ -500,7 +500,7 @@ export const AnalyticsView: React.FC = () => {
                     <span>Weight & Estimated 1RM (kg)</span>
                   </h3>
                   <p className="text-xs text-[#cbd5e1] font-medium">
-                    Peak working weight (dot size = reps/set) and Epley 1RM over time
+                    Peak working weight (dot size = reps/set) and Mayhew 1RM over time
                   </p>
                 </div>
                 <div className="h-72 sm:h-80 w-full">
@@ -899,7 +899,7 @@ export const AnalyticsView: React.FC = () => {
                 <span>Movement Progression (1RM & Weight)</span>
               </h3>
               <p className="text-xs text-[#cbd5e1] font-medium">
-                Calculated via Epley 1RM equation
+                Calculated via Mayhew 1RM equation
               </p>
             </div>
 
