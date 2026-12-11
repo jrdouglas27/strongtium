@@ -279,19 +279,19 @@ export const ConsistencyHeatmap: React.FC<ConsistencyHeatmapProps> = ({
     };
   }, [activityMap, numWeeks, earliestSessionDateStr]);
 
-  // Color classes for each squished tile
+  // Color classes for each squished tile (Yellow = Less -> Light Green = Medium -> Dark Green = More)
   const getLevelClasses = (level: 0 | 1 | 2 | 3 | 4, isToday: boolean) => {
     const todayRing = isToday ? 'ring-1 ring-[#8bb4cb] ring-offset-1 ring-offset-[#3d5a6c]' : '';
 
     switch (level) {
       case 4:
-        return `bg-[#8fb89e] border-[#a9dbbd] ${todayRing}`;
+        return `bg-[#156d3b] border-[#1f8a4c] ${todayRing}`;
       case 3:
-        return `bg-[#66a380] border-[#7cb897] ${todayRing}`;
+        return `bg-[#4cc078] border-[#66ce8e] ${todayRing}`;
       case 2:
-        return `bg-[#437d5f] border-[#529774] ${todayRing}`;
+        return `bg-[#a8dc79] border-[#bde697] ${todayRing}`;
       case 1:
-        return `bg-[#2e5d48] border-[#39745a] ${todayRing}`;
+        return `bg-[#f4d35e] border-[#f7df85] ${todayRing}`;
       case 0:
       default:
         return `bg-[#213543] border-[#294254] ${todayRing}`;
@@ -451,14 +451,14 @@ export const ConsistencyHeatmap: React.FC<ConsistencyHeatmapProps> = ({
           )}
         </div>
 
-        {/* GitHub Contribution Legend */}
+        {/* Contribution Legend */}
         <div className="flex items-center space-x-1.5 text-[10px] text-[#94a3b8] shrink-0 font-mono self-end sm:self-auto">
           <span>Less</span>
           <div className="w-[10px] h-[10px] rounded-[2px] bg-[#213543] border border-[#294254]" title="0 workouts" />
-          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#2e5d48] border border-[#39745a]" title="Light session" />
-          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#437d5f] border border-[#529774]" title="Moderate session" />
-          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#66a380] border border-[#7cb897]" title="High volume" />
-          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#8fb89e] border border-[#a9dbbd]" title="Peak volume" />
+          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#f4d35e] border border-[#f7df85]" title="Light session" />
+          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#a8dc79] border border-[#bde697]" title="Moderate session" />
+          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#4cc078] border border-[#66ce8e]" title="High activity" />
+          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#156d3b] border border-[#1f8a4c]" title="Peak activity" />
           <span>More</span>
         </div>
       </div>

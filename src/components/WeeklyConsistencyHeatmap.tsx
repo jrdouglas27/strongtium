@@ -262,6 +262,7 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
     };
   }, [activityMap, numWeeks, earliestSessionDateStr]);
 
+  // Yellow = Less -> Light Green = Medium -> Dark Green = More
   const getLevelClasses = (level: 0 | 1 | 2 | 3 | 4, isCurrentWeek: boolean) => {
     const currentRing = isCurrentWeek
       ? 'ring-1 ring-[#8bb4cb] ring-offset-1 ring-offset-[#3d5a6c]'
@@ -269,13 +270,13 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
 
     switch (level) {
       case 4:
-        return `bg-[#8fb89e] border-[#a9dbbd] text-[#0e2a18] ${currentRing}`;
+        return `bg-[#156d3b] border-[#1f8a4c] text-white ${currentRing}`;
       case 3:
-        return `bg-[#66a380] border-[#7cb897] text-[#0e2a18] ${currentRing}`;
+        return `bg-[#4cc078] border-[#66ce8e] text-[#082413] ${currentRing}`;
       case 2:
-        return `bg-[#437d5f] border-[#529774] text-[#f1f5f9] ${currentRing}`;
+        return `bg-[#a8dc79] border-[#bde697] text-[#132a08] ${currentRing}`;
       case 1:
-        return `bg-[#2e5d48] border-[#39745a] text-[#cbd5e1] ${currentRing}`;
+        return `bg-[#f4d35e] border-[#f7df85] text-[#2c2204] ${currentRing}`;
       case 0:
       default:
         return `bg-[#213543] border-[#294254] text-[#64748b] ${currentRing}`;
@@ -420,10 +421,10 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
         <div className="flex items-center space-x-1.5 text-[10px] text-[#94a3b8] shrink-0 font-mono self-end sm:self-auto">
           <span>0</span>
           <div className="w-[10px] h-[10px] rounded-[2px] bg-[#213543] border border-[#294254]" title="0 sessions / week" />
-          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#2e5d48] border border-[#39745a]" title="1 session / week" />
-          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#437d5f] border border-[#529774]" title="2 sessions / week" />
-          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#66a380] border border-[#7cb897]" title="3–4 sessions / week" />
-          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#8fb89e] border border-[#a9dbbd]" title="5+ sessions / week" />
+          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#f4d35e] border border-[#f7df85]" title="1 session / week" />
+          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#a8dc79] border border-[#bde697]" title="2 sessions / week" />
+          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#4cc078] border border-[#66ce8e]" title="3–4 sessions / week" />
+          <div className="w-[10px] h-[10px] rounded-[2px] bg-[#156d3b] border border-[#1f8a4c]" title="5+ sessions / week" />
           <span>5+/wk</span>
         </div>
       </div>
