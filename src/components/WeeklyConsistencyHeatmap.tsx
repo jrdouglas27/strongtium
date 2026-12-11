@@ -13,18 +13,28 @@ interface WeeklyConsistencyHeatmapProps {
   className?: string;
 }
 
-interface WeeklyBucketData {
-  weekIndex: number;
+interface WeeklyCellData {
+  weekOfMonth: number; // 1..5
   startDateStr: string;
   endDateStr: string;
   rangeLabel: string;
-  monthLabel?: string;
   activeDaysCount: number;
   setsCount: number;
   movements: string[];
   level: 0 | 1 | 2 | 3 | 4;
   isCurrentWeek: boolean;
+  isFutureWeek: boolean;
 }
+
+interface MonthColumnData {
+  key: string;
+  monthLabel: string;
+  year: number;
+  month: number;
+  weeks: (WeeklyCellData | null)[]; // Fixed length 5 (Wk 1 .. Wk 5)
+}
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> = ({
   title = 'Weekly Consistency Heatmap',
@@ -41,7 +51,7 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
     setInternalRange(next);
     onRangeChange?.(next);
   };
-  const [hoveredWeek, setHoveredWeek] = useState<WeeklyBucketData | null>(null);
+  const [hoveredWeek, setHoveredWeek] = useState<WeeklyCellData | null>(null);
 
   // Map active workout days by local date string (YYYY-MM-DD)
   const activityMap = useMemo(() => {
@@ -118,133 +128,128 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
     return earliest;
   }, [activityMap]);
 
-  const numWeeks = useMemo(() => {
-    return range === '365d' ? 52 : 26;
-  }, [range]);
+  const numMonths = range === '365d' ? 12 : 6;
 
+  // Build Month columns x 5 Week rows (each Mon-Sun week assigned to the month of its Thursday)
   const {
-    weeks,
+    monthColumns,
     activeWeeksCount,
     trackedWeeksCount,
+    totalPossibleWeeks,
     avgSessionsPerWeek,
     firstSessionDate,
   } = useMemo(() => {
     const now = new Date();
     const todayStr = toLocalISODate(now);
-    const todayMonIndex = (now.getDay() + 6) % 7;
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth();
 
-    const startMonday = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() - todayMonIndex - (numWeeks - 1) * 7,
-      12,
-      0,
-      0
-    );
-
-    const generatedWeeks: WeeklyBucketData[] = [];
-    let lastMonthSeen = -1;
+    const columns: MonthColumnData[] = [];
     let activeWks = 0;
     let trackedWks = 0;
+    let possibleWks = 0;
     let totalSessionsInTrackedWeeks = 0;
 
-    for (let w = 0; w < numWeeks; w++) {
-      let weekMonthLabel: string | undefined = undefined;
-      let activeDaysInWeek = 0;
-      let setsInWeek = 0;
-      const weekMovements: string[] = [];
-      let isCurrentWeek = false;
-      let weekStartDate: Date | null = null;
-      let weekEndDate: Date | null = null;
-      let weekEndStr = '';
-      let weekStartStr = '';
+    for (let mOffset = numMonths - 1; mOffset >= 0; mOffset--) {
+      const monthStart = new Date(currentYear, currentMonth - mOffset, 1, 12, 0, 0);
+      const colYear = monthStart.getFullYear();
+      const colMonth = monthStart.getMonth();
 
-      for (let dIdx = 0; dIdx < 7; dIdx++) {
-        const d = new Date(
-          startMonday.getFullYear(),
-          startMonday.getMonth(),
-          startMonday.getDate() + (w * 7 + dIdx),
-          12,
-          0,
-          0
-        );
-        const dateStr = toLocalISODate(d);
-        if (dIdx === 0) {
-          weekStartDate = d;
-          weekStartStr = dateStr;
-        }
-        if (dIdx === 6) {
-          weekEndDate = d;
-          weekEndStr = dateStr;
+      // Find first Thursday (dayOfWeek = 3 where Mon = 0 .. Sun = 6) of this month
+      const firstDow = (monthStart.getDay() + 6) % 7;
+      const offsetToFirstThu = (3 - firstDow + 7) % 7;
+      const firstThuDay = 1 + offsetToFirstThu;
+
+      const weekCells: (WeeklyCellData | null)[] = [null, null, null, null, null];
+
+      for (let wIdx = 0; wIdx < 5; wIdx++) {
+        const thu = new Date(colYear, colMonth, firstThuDay + wIdx * 7, 12, 0, 0);
+        if (thu.getMonth() !== colMonth) {
+          break; // This month only has 4 weeks
         }
 
-        if (dateStr === todayStr) {
-          isCurrentWeek = true;
-        }
+        const mon = new Date(thu.getFullYear(), thu.getMonth(), thu.getDate() - 3, 12, 0, 0);
+        const sun = new Date(thu.getFullYear(), thu.getMonth(), thu.getDate() + 3, 12, 0, 0);
+        const weekStartStr = toLocalISODate(mon);
+        const weekEndStr = toLocalISODate(sun);
 
-        const m = d.getMonth();
-        if (dIdx === 0 || d.getDate() <= 7) {
-          if (m !== lastMonthSeen) {
-            lastMonthSeen = m;
-            weekMonthLabel = d.toLocaleDateString(undefined, { month: 'short' });
-          }
-        }
+        const isFutureWeek = weekStartStr > todayStr;
+        const isCurrentWeek = weekStartStr <= todayStr && todayStr <= weekEndStr;
 
-        if (dateStr <= todayStr) {
-          const act = activityMap.get(dateStr);
-          if (act && act.count > 0) {
-            activeDaysInWeek += 1;
-            setsInWeek += act.setsCount;
-            act.movements.forEach((mv) => {
-              if (!weekMovements.includes(mv)) {
-                weekMovements.push(mv);
+        let activeDaysInWeek = 0;
+        let setsInWeek = 0;
+        const weekMovements: string[] = [];
+
+        if (!isFutureWeek) {
+          possibleWks += 1;
+          for (let dIdx = 0; dIdx < 7; dIdx++) {
+            const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + dIdx, 12, 0, 0);
+            const dateStr = toLocalISODate(d);
+            if (dateStr <= todayStr) {
+              const act = activityMap.get(dateStr);
+              if (act && act.count > 0) {
+                activeDaysInWeek += 1;
+                setsInWeek += act.setsCount;
+                act.movements.forEach((mv) => {
+                  if (!weekMovements.includes(mv)) {
+                    weekMovements.push(mv);
+                  }
+                });
               }
-            });
+            }
+          }
+
+          // Only judge weeks on or after the week containing the user's first session
+          if (!earliestSessionDateStr || weekEndStr >= earliestSessionDateStr) {
+            trackedWks += 1;
+            if (activeDaysInWeek > 0) activeWks += 1;
+            totalSessionsInTrackedWeeks += activeDaysInWeek;
           }
         }
+
+        // Color level by sessions (active workout days) per week
+        let level: 0 | 1 | 2 | 3 | 4 = 0;
+        if (!isFutureWeek) {
+          if (activeDaysInWeek >= 5) {
+            level = 4;
+          } else if (activeDaysInWeek >= 3) {
+            level = 3;
+          } else if (activeDaysInWeek === 2) {
+            level = 2;
+          } else if (activeDaysInWeek === 1) {
+            level = 1;
+          }
+        }
+
+        const startFmt = mon.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        const endFmt = sun.toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
+
+        weekCells[wIdx] = {
+          weekOfMonth: wIdx + 1,
+          startDateStr: weekStartStr,
+          endDateStr: weekEndStr,
+          rangeLabel: isCurrentWeek
+            ? `This Week (${startFmt} – ${endFmt})`
+            : `${startFmt} – ${endFmt}`,
+          activeDaysCount: activeDaysInWeek,
+          setsCount: setsInWeek,
+          movements: weekMovements,
+          level,
+          isCurrentWeek,
+          isFutureWeek,
+        };
       }
 
-      // Color level purely by sessions (active workout days) per week
-      let level: 0 | 1 | 2 | 3 | 4 = 0;
-      if (activeDaysInWeek >= 5) {
-        level = 4;
-      } else if (activeDaysInWeek >= 3) {
-        level = 3;
-      } else if (activeDaysInWeek === 2) {
-        level = 2;
-      } else if (activeDaysInWeek === 1) {
-        level = 1;
-      }
-
-      // Only judge weeks on or after the week containing the user's first session
-      if (!earliestSessionDateStr || weekEndStr >= earliestSessionDateStr) {
-        trackedWks += 1;
-        if (activeDaysInWeek > 0) activeWks += 1;
-        totalSessionsInTrackedWeeks += activeDaysInWeek;
-      }
-
-      const startFmt = weekStartDate
-        ? weekStartDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-        : weekStartStr;
-      const endFmt = weekEndDate
-        ? weekEndDate.toLocaleDateString(undefined, {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          })
-        : weekEndStr;
-
-      generatedWeeks.push({
-        weekIndex: w,
-        startDateStr: weekStartStr,
-        endDateStr: weekEndStr,
-        rangeLabel: isCurrentWeek ? `This Week (${startFmt} – ${endFmt})` : `${startFmt} – ${endFmt}`,
-        monthLabel: weekMonthLabel,
-        activeDaysCount: activeDaysInWeek,
-        setsCount: setsInWeek,
-        movements: weekMovements,
-        level,
-        isCurrentWeek,
+      columns.push({
+        key: `${colYear}-${colMonth}`,
+        monthLabel: MONTH_NAMES[colMonth],
+        year: colYear,
+        month: colMonth,
+        weeks: weekCells,
       });
     }
 
@@ -254,13 +259,14 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
         : 0;
 
     return {
-      weeks: generatedWeeks,
+      monthColumns: columns,
       activeWeeksCount: activeWks,
       trackedWeeksCount: trackedWks,
+      totalPossibleWeeks: possibleWks,
       avgSessionsPerWeek: avg,
       firstSessionDate: earliestSessionDateStr,
     };
-  }, [activityMap, numWeeks, earliestSessionDateStr]);
+  }, [activityMap, numMonths, earliestSessionDateStr]);
 
   // Yellow = Less -> Light Green = Medium -> Dark Green = More
   const getLevelClasses = (level: 0 | 1 | 2 | 3 | 4, isCurrentWeek: boolean) => {
@@ -270,23 +276,18 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
 
     switch (level) {
       case 4:
-        return `bg-[#156d3b] border-[#1f8a4c] text-white ${currentRing}`;
+        return `bg-[#156d3b] border-[#1f8a4c] ${currentRing}`;
       case 3:
-        return `bg-[#4cc078] border-[#66ce8e] text-[#082413] ${currentRing}`;
+        return `bg-[#4cc078] border-[#66ce8e] ${currentRing}`;
       case 2:
-        return `bg-[#a8dc79] border-[#bde697] text-[#132a08] ${currentRing}`;
+        return `bg-[#a8dc79] border-[#bde697] ${currentRing}`;
       case 1:
-        return `bg-[#f4d35e] border-[#f7df85] text-[#2c2204] ${currentRing}`;
+        return `bg-[#f4d35e] border-[#f7df85] ${currentRing}`;
       case 0:
       default:
-        return `bg-[#213543] border-[#294254] text-[#64748b] ${currentRing}`;
+        return `bg-[#213543] border-[#294254] ${currentRing}`;
     }
   };
-
-  const gridColsStyle = useMemo(
-    () => ({ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }),
-    [weeks.length]
-  );
 
   return (
     <div className={`bg-[#3d5a6c] border border-[#4e7085] rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5 flex flex-col justify-between ${className}`}>
@@ -303,7 +304,7 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
             {trackedWeeksCount > 0 && firstSessionDate ? (
               <>
                 {activeWeeksCount}/{trackedWeeksCount} active {trackedWeeksCount === 1 ? 'week' : 'weeks'} (avg {avgSessionsPerWeek} sessions/wk)
-                {trackedWeeksCount < numWeeks && (
+                {trackedWeeksCount < totalPossibleWeeks && (
                   <span className="text-[#94a3b8] font-normal ml-1">
                     • since {formatDate(firstSessionDate)}
                   </span>
@@ -344,51 +345,70 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
         )}
       </div>
 
-      {/* Responsive Full-Fit Weekly Heatmap (no scrollbars needed) */}
-      <div className="pt-1 w-full flex-1 flex flex-col justify-center">
-        {/* Month Header Row */}
-        <div className="flex items-center gap-1.5 mb-[3px]">
-          <div className="w-5 shrink-0" />
-          <div className="flex-1 grid gap-[2px] sm:gap-[3px] h-[15px] text-[10px] font-mono select-none" style={gridColsStyle}>
-            {weeks.map((w) => (
-              <div key={w.weekIndex} className="relative min-w-0">
-                {w.monthLabel && (
-                  <span className="absolute left-0 top-0 whitespace-nowrap font-bold text-[#8bb4cb]">
-                    {w.monthLabel}
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* 1 Aggregated Block per Week */}
-        <div className="flex items-stretch gap-1.5 flex-1 min-h-[112px]">
-          <div className="w-5 shrink-0 flex items-center text-[9px] text-[#94a3b8] font-mono select-none">
-            <span>Wk</span>
-          </div>
-
-          <div className="flex-1 grid gap-[2px] sm:gap-[3px]" style={gridColsStyle}>
-            {weeks.map((week) => (
+      {/* Squished Squares Matrix: Weeks as Rows (Wk 1..Wk 5) x Months as Columns */}
+      <div className="pt-1 flex items-center">
+        <div className="inline-flex flex-col">
+          {/* Month Column Headers */}
+          <div className="flex items-center gap-[3px] mb-[3px]">
+            <div className="w-8 shrink-0" />
+            {monthColumns.map((col) => (
               <div
-                key={week.weekIndex}
-                onMouseEnter={() => setHoveredWeek(week)}
-                onMouseLeave={() => setHoveredWeek(null)}
-                className={`w-full h-full min-h-[112px] rounded-[3px] border transition-transform duration-75 hover:scale-y-105 hover:scale-x-110 hover:z-20 cursor-pointer flex items-end justify-center pb-1 select-none min-w-0 ${getLevelClasses(
-                  week.level,
-                  week.isCurrentWeek
-                )}`}
-                title={`${week.rangeLabel}: ${week.activeDaysCount} ${
-                  week.activeDaysCount === 1 ? 'session' : 'sessions'
-                }${week.setsCount > 0 ? ` (${week.setsCount} sets)` : ''}`}
+                key={col.key}
+                className="w-[22px] sm:w-[24px] text-center text-[10px] font-mono font-bold text-[#8bb4cb] select-none shrink-0"
               >
-                {week.activeDaysCount > 0 && (
-                  <span className="text-[9px] font-mono font-extrabold leading-none">
-                    {week.activeDaysCount}
-                  </span>
-                )}
+                {col.monthLabel}
               </div>
             ))}
+          </div>
+
+          {/* 5 Week Rows x Month Columns */}
+          <div className="flex items-start gap-[3px]">
+            {/* Week Row Labels on Left */}
+            <div className="w-8 shrink-0 flex flex-col gap-[3px] text-[9px] text-[#94a3b8] font-mono select-none pr-1">
+              {[1, 2, 3, 4, 5].map((wkNum) => (
+                <span
+                  key={wkNum}
+                  className="h-[22px] sm:h-[24px] flex items-center leading-none"
+                >
+                  Wk {wkNum}
+                </span>
+              ))}
+            </div>
+
+            {/* Month Columns of Square Week Cells */}
+            <div className="flex gap-[3px]">
+              {monthColumns.map((col) => (
+                <div key={col.key} className="flex flex-col gap-[3px] shrink-0">
+                  {col.weeks.map((week, rowIdx) => {
+                    if (!week || week.isFutureWeek) {
+                      return (
+                        <div
+                          key={`${col.key}-w${rowIdx}`}
+                          className="w-[22px] h-[22px] sm:w-[24px] sm:h-[24px] rounded-[3px] opacity-0 pointer-events-none"
+                        />
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={week.startDateStr}
+                        onMouseEnter={() => setHoveredWeek(week)}
+                        onMouseLeave={() => setHoveredWeek(null)}
+                        className={`w-[22px] h-[22px] sm:w-[24px] sm:h-[24px] rounded-[3px] border transition-transform duration-75 hover:scale-125 hover:z-20 cursor-pointer ${getLevelClasses(
+                          week.level,
+                          week.isCurrentWeek
+                        )}`}
+                        title={`${col.monthLabel} Wk ${week.weekOfMonth} (${week.rangeLabel}): ${
+                          week.activeDaysCount
+                        } ${week.activeDaysCount === 1 ? 'session' : 'sessions'}${
+                          week.setsCount > 0 ? ` (${week.setsCount} sets)` : ''
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -412,7 +432,7 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
             </div>
           ) : (
             <span className="text-[11px] text-[#94a3b8]">
-              Hover any week bar to view sessions &amp; movements
+              Hover any square to view weekly sessions &amp; movements
             </span>
           )}
         </div>
