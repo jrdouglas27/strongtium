@@ -1,7 +1,7 @@
 import React from 'react';
-import { Home, Dumbbell, LineChart, History, Layers, Database } from 'lucide-react';
+import { Home, Dumbbell, LineChart, History, Layers, BookOpen, Database } from 'lucide-react';
 
-export type TabType = 'home' | 'workouts' | 'analytics' | 'history' | 'routines' | 'db-setup';
+export type TabType = 'home' | 'workouts' | 'analytics' | 'history' | 'routines' | 'education' | 'db-setup';
 
 interface NavbarProps {
   currentTab: TabType;
@@ -15,6 +15,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab }) => {
     { id: 'analytics' as TabType, label: 'Analytics', icon: LineChart },
     { id: 'history' as TabType, label: 'History', icon: History },
     { id: 'routines' as TabType, label: 'Configuration', icon: Layers },
+    { id: 'education' as TabType, label: 'Education', icon: BookOpen },
     { id: 'db-setup' as TabType, label: 'Database', icon: Database },
   ];
 
@@ -22,7 +23,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab }) => {
     <>
       {/* Mobile Bottom Navigation Bar */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[#223541] border-t border-[#182731] pb-[env(safe-area-inset-bottom)] sm:hidden shadow-lg">
-        <div className="flex items-center justify-around py-1.5">
+        <div className="flex items-center justify-around py-1.5 overflow-x-auto scrollbar-none px-1">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = currentTab === tab.id;
@@ -30,7 +31,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab }) => {
               <button
                 key={tab.id}
                 onClick={() => onSelectTab(tab.id)}
-                className={`flex flex-col items-center py-1 px-3 rounded-xl transition-colors ${
+                className={`flex flex-col items-center py-1 px-2 rounded-xl transition-colors shrink-0 ${
                   isActive
                     ? 'text-white font-bold'
                     : 'text-[#94a3b8] hover:text-white'

@@ -8,6 +8,7 @@ import { WorkoutsHub } from './components/WorkoutsHub';
 import { AnalyticsView } from './components/AnalyticsView';
 import { HistoryView } from './components/HistoryView';
 import { RoutinesView } from './components/RoutinesView';
+import { EducationView } from './components/EducationView';
 import { DatabaseSetupView } from './components/DatabaseSetupView';
 import { LoginWall } from './components/LoginWall';
 import { Dumbbell } from 'lucide-react';
@@ -73,6 +74,7 @@ const AppContent: React.FC = () => {
         {currentTab === 'analytics' && <AnalyticsView />}
         {currentTab === 'history' && <HistoryView />}
         {currentTab === 'routines' && <RoutinesView />}
+        {currentTab === 'education' && <EducationView />}
         {currentTab === 'db-setup' && <DatabaseSetupView />}
       </main>
     </div>
