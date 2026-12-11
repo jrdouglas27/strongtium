@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useWorkout } from '../context/WorkoutContext';
-import { calculate1RM, formatDate, getBaseExerciseName } from '../lib/calculations';
+import { calculate1RM, countEffectiveSets, formatDate, getBaseExerciseName } from '../lib/calculations';
 
 export const HistoryView: React.FC = () => {
   const { sessions, updateLoggedExerciseSets } = useWorkout();
@@ -83,10 +83,7 @@ export const HistoryView: React.FC = () => {
           {completedSessions.map((session) => {
             const isExpanded = expandedSessionId === session.id;
 
-            const totalSets = (session.logged_exercises || []).reduce(
-              (acc, ex) => acc + ex.sets.length,
-              0
-            );
+            const totalSets = countEffectiveSets(session.logged_exercises);
 
             const movementNames = Array.from(
               new Set(

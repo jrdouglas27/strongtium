@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Calendar } from 'lucide-react';
 import { useWorkout } from '../context/WorkoutContext';
-import { toLocalISODate, formatDate, getBaseExerciseName } from '../lib/calculations';
+import { toLocalISODate, formatDate, getBaseExerciseName, countEffectiveSets } from '../lib/calculations';
 
 interface ConsistencyHeatmapProps {
   title?: string;
@@ -52,6 +52,7 @@ export const ConsistencyHeatmap: React.FC<ConsistencyHeatmapProps> = ({
         routines: string[];
       }
     >();
+    const entriesByDate = new Map<string, { exercise_name: string; sets?: unknown[] }[]>();
 
     const normalizedFilter = filterExerciseName?.trim().toLowerCase() || '';
 
@@ -77,10 +78,12 @@ export const ConsistencyHeatmap: React.FC<ConsistencyHeatmapProps> = ({
         volume: 0,
         routines: [],
       };
+      const dateEntries = entriesByDate.get(dateStr) || [];
 
       existing.count += 1;
 
       matchingExercises.forEach((le) => {
+        dateEntries.push(le);
         const displayName = normalizedFilter
           ? le.exercise_name.trim()
           : getBaseExerciseName(le.exercise_name);
@@ -88,10 +91,12 @@ export const ConsistencyHeatmap: React.FC<ConsistencyHeatmapProps> = ({
           existing.routines.push(displayName);
         }
         (le.sets || []).forEach((st) => {
-          existing.setsCount += 1;
           existing.volume += (Number(st.weight) || 0) * (Number(st.reps) || 0);
         });
       });
+
+      existing.setsCount = countEffectiveSets(dateEntries);
+      entriesByDate.set(dateStr, dateEntries);
 
       if (
         !normalizedFilter &&

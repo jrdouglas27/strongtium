@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Calendar } from 'lucide-react';
 import { useWorkout } from '../context/WorkoutContext';
-import { toLocalISODate, formatDate, getBaseExerciseName } from '../lib/calculations';
+import { toLocalISODate, formatDate, getBaseExerciseName, countEffectiveSets } from '../lib/calculations';
 
 interface WeeklyConsistencyHeatmapProps {
   title?: string;
@@ -42,6 +42,7 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
         movements: string[];
       }
     >();
+    const entriesByDate = new Map<string, { exercise_name: string; sets?: unknown[] }[]>();
 
     sessions.forEach((s) => {
       const sessionDate = s.completed_at || s.started_at;
@@ -52,16 +53,20 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
         setsCount: 0,
         movements: [],
       };
+      const dateEntries = entriesByDate.get(dateStr) || [];
 
       existing.count += 1;
 
       (s.logged_exercises || []).forEach((le) => {
+        dateEntries.push(le);
         const baseName = getBaseExerciseName(le.exercise_name);
         if (baseName && !existing.movements.includes(baseName)) {
           existing.movements.push(baseName);
         }
-        existing.setsCount += (le.sets || []).length;
       });
+
+      existing.setsCount = countEffectiveSets(dateEntries);
+      entriesByDate.set(dateStr, dateEntries);
 
       if (existing.movements.length === 0 && s.routine_name && !existing.movements.includes(s.routine_name)) {
         existing.movements.push(s.routine_name);

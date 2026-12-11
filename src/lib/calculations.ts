@@ -254,6 +254,54 @@ export function isUnilateralExercise(name: string): {
 }
 
 /**
+ * Counts effective sets across a list of logged exercises so unilateral Left & Right entries
+ * for the same movement count as 1 combined set per pair (e.g. 3 Left + 3 Right = 3 sets, not 6).
+ */
+export function countEffectiveSets(
+  loggedExercises:
+    | {
+        exercise_name: string;
+        sets?: unknown[];
+      }[]
+    | null
+    | undefined
+): number {
+  if (!loggedExercises || loggedExercises.length === 0) return 0;
+
+  const byMovement = new Map<
+    string,
+    { left: number; right: number; bilateral: number }
+  >();
+
+  loggedExercises.forEach((le) => {
+    const rawName = le.exercise_name || '';
+    const baseKey = getBaseExerciseName(rawName).trim().toLowerCase();
+    if (!baseKey) return;
+
+    const setCount = le.sets?.length || 0;
+    const uni = isUnilateralExercise(rawName);
+    const cur = byMovement.get(baseKey) || { left: 0, right: 0, bilateral: 0 };
+
+    if (uni.isUnilateral && uni.side === 'left') {
+      cur.left += setCount;
+    } else if (uni.isUnilateral && uni.side === 'right') {
+      cur.right += setCount;
+    } else {
+      cur.bilateral += setCount;
+    }
+
+    byMovement.set(baseKey, cur);
+  });
+
+  let total = 0;
+  byMovement.forEach((counts) => {
+    total += counts.bilateral + Math.max(counts.left, counts.right);
+  });
+
+  return total;
+}
+
+/**
  * Determines whether a movement or group typically splits by Arm or Leg
  */
 export function getLimbTypeForMuscle(muscle?: string, exerciseName?: string): 'Arm' | 'Leg' {

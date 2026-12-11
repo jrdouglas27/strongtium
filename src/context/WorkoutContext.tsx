@@ -10,6 +10,7 @@ import {
 } from '../types/workout';
 import {
   calculate1RM,
+  countEffectiveSets,
   getBaseExerciseName,
   getLimbTypeForMuscle,
   isUnilateralExercise,
@@ -902,26 +903,29 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const getTodayLoggedSetsCount = useCallback(
     (exerciseName?: string): number => {
       const todayStr = new Date().toDateString();
-      const cleanName = exerciseName ? exerciseName.trim().toLowerCase() : null;
-      let count = 0;
+      const cleanBase = exerciseName ? getBaseExerciseName(exerciseName).trim().toLowerCase() : null;
+      const matching: { exercise_name: string; sets?: unknown[] }[] = [];
 
       sessions.forEach((s) => {
         if (!s.completed_at) return;
         if (new Date(s.completed_at).toDateString() !== todayStr) return;
 
         s.logged_exercises?.forEach((le) => {
-          if (!cleanName || le.exercise_name.trim().toLowerCase() === cleanName) {
-            count += le.sets.length;
+          if (
+            !cleanBase ||
+            getBaseExerciseName(le.exercise_name).trim().toLowerCase() === cleanBase
+          ) {
+            matching.push(le);
           }
         });
       });
 
-      return count;
+      return countEffectiveSets(matching);
     },
     [sessions]
   );
 
-  // Get summary of logged activity for any specific date
+  // Get summary of logged activity for any specific date (grouped by base movement so L & R count as 1 movement / combined sets)
   const getActivityForDate = useCallback(
     (targetDate?: Date | string): TodayActivitySummary[] => {
       const d = targetDate
@@ -930,38 +934,46 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
           : targetDate
         : new Date();
       const targetDateStr = d.toDateString();
-      const map: Record<string, TodayActivitySummary> = {};
+      const map: Record<
+        string,
+        TodayActivitySummary & { _entries: { exercise_name: string; sets?: unknown[] }[] }
+      > = {};
 
       sessions.forEach((s) => {
         if (!s.completed_at) return;
         if (new Date(s.completed_at).toDateString() !== targetDateStr) return;
 
         s.logged_exercises?.forEach((le) => {
-          const name = le.exercise_name.trim();
-          if (!name) return;
+          const baseName = getBaseExerciseName(le.exercise_name).trim();
+          if (!baseName) return;
+          const key = baseName.toLowerCase();
 
           const vol = le.sets.reduce((acc, st) => acc + Number(st.weight) * Number(st.reps), 0);
           const maxW = Math.max(0, ...le.sets.map((st) => Number(st.weight)));
 
-          if (!map[name]) {
-            map[name] = {
-              exerciseName: name,
+          if (!map[key]) {
+            map[key] = {
+              exerciseName: baseName,
               routineName: s.routine_name,
-              setsCount: le.sets.length,
+              setsCount: 0,
               maxWeight: maxW,
               totalVolume: vol,
               lastLoggedAt: s.completed_at!,
+              _entries: [le],
             };
           } else {
-            map[name].setsCount += le.sets.length;
-            map[name].totalVolume += vol;
-            map[name].maxWeight = Math.max(map[name].maxWeight, maxW);
-            map[name].lastLoggedAt = s.completed_at!;
+            map[key]._entries.push(le);
+            map[key].totalVolume += vol;
+            map[key].maxWeight = Math.max(map[key].maxWeight, maxW);
+            map[key].lastLoggedAt = s.completed_at!;
           }
         });
       });
 
-      return Object.values(map);
+      return Object.values(map).map(({ _entries, ...rest }) => ({
+        ...rest,
+        setsCount: countEffectiveSets(_entries),
+      }));
     },
     [sessions]
   );

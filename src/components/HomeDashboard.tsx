@@ -35,6 +35,7 @@ import { useAuth } from '../context/AuthContext';
 import { TabType } from './Navbar';
 import {
   calculate1RM,
+  countEffectiveSets,
   formatDate,
   formatRelativeDays,
   calculateMovementDueStatus,
@@ -136,14 +137,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
     completedSessions.forEach((s) => {
       const sDate = new Date(s.completed_at!);
       let sVol = 0;
-      let sSets = 0;
+      const sSets = countEffectiveSets(s.logged_exercises);
 
       s.logged_exercises?.forEach((le) => {
         le.sets?.forEach((st) => {
           const w = Number(st.weight) || 0;
           const r = Number(st.reps) || 0;
           sVol += w * r;
-          sSets += 1;
         });
       });
 
@@ -224,12 +224,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
       const matchingWeek = weeks.find((w) => d >= w.startDate && d <= w.endDate);
       if (matchingWeek) {
         matchingWeek.workouts += 1;
+        matchingWeek.sets += countEffectiveSets(s.logged_exercises);
         s.logged_exercises?.forEach((le) => {
           le.sets?.forEach((st) => {
             const w = Number(st.weight) || 0;
             const r = Number(st.reps) || 0;
             matchingWeek.volume += w * r;
-            matchingWeek.sets += 1;
           });
         });
       }
@@ -373,16 +373,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
 
   const lastSessionStats = useMemo(() => {
     if (!lastSession) return null;
-    const sets = (lastSession.logged_exercises || []).reduce((acc, ex) => acc + ex.sets.length, 0);
+    const sets = countEffectiveSets(lastSession.logged_exercises);
 
     // Group logged exercises by base movement name so unilateral L/R and multi-group logs are summarized cleanly
-    const movementMap = new Map<string, { name: string; setsCount: number; maxWeight: number }>();
+    const movementMap = new Map<
+      string,
+      {
+        name: string;
+        maxWeight: number;
+        entries: { exercise_name: string; sets?: unknown[] }[];
+      }
+    >();
     (lastSession.logged_exercises || []).forEach((ex) => {
       const baseName = getBaseExerciseName(ex.exercise_name);
       if (!baseName) return;
       const key = baseName.toLowerCase();
-      const existing = movementMap.get(key) || { name: baseName, setsCount: 0, maxWeight: 0 };
-      existing.setsCount += ex.sets?.length || 0;
+      const existing = movementMap.get(key) || { name: baseName, maxWeight: 0, entries: [] };
+      existing.entries.push(ex);
       ex.sets?.forEach((s) => {
         const w = Number(s.weight) || 0;
         if (w > existing.maxWeight) existing.maxWeight = w;
@@ -390,7 +397,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
       movementMap.set(key, existing);
     });
 
-    const movements = Array.from(movementMap.values());
+    const movements = Array.from(movementMap.values()).map((m) => ({
+      name: m.name,
+      setsCount: countEffectiveSets(m.entries),
+      maxWeight: m.maxWeight,
+    }));
     return {
       setsCount: sets,
       exercisesCount: movements.length,
