@@ -1,11 +1,16 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Calendar } from 'lucide-react';
 import { useWorkout } from '../context/WorkoutContext';
 import { toLocalISODate, formatDate, getBaseExerciseName, countEffectiveSets } from '../lib/calculations';
 
+export type HeatmapRange = '180d' | '365d';
+
 interface ConsistencyHeatmapProps {
   title?: string;
-  defaultRange?: '90d' | '180d' | '365d';
+  defaultRange?: HeatmapRange;
+  range?: HeatmapRange;
+  onRangeChange?: (range: HeatmapRange) => void;
+  hideRangeSelector?: boolean;
   className?: string;
   filterExerciseName?: string;
 }
@@ -33,13 +38,20 @@ interface HeatmapWeekData {
 export const ConsistencyHeatmap: React.FC<ConsistencyHeatmapProps> = ({
   title = 'Consistency Activity',
   defaultRange = '180d',
+  range: controlledRange,
+  onRangeChange,
+  hideRangeSelector = false,
   className = '',
   filterExerciseName,
 }) => {
   const { sessions, routines } = useWorkout();
-  const [range, setRange] = useState<'90d' | '180d' | '365d'>(defaultRange);
+  const [internalRange, setInternalRange] = useState<HeatmapRange>(defaultRange);
+  const range = controlledRange ?? internalRange;
+  const handleSetRange = (next: HeatmapRange) => {
+    setInternalRange(next);
+    onRangeChange?.(next);
+  };
   const [hoveredDay, setHoveredDay] = useState<HeatmapDayData | null>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Map completed workouts by local date string (YYYY-MM-DD)
   const activityMap = useMemo(() => {
@@ -148,16 +160,7 @@ export const ConsistencyHeatmap: React.FC<ConsistencyHeatmapProps> = ({
 
   // Compute number of weeks based on selected range
   const numWeeks = useMemo(() => {
-    switch (range) {
-      case '90d':
-        return 14; // ~98 days
-      case '180d':
-        return 26; // ~182 days (approx 6 months)
-      case '365d':
-        return 52; // 1 full year
-      default:
-        return 26;
-    }
+    return range === '365d' ? 52 : 26;
   }, [range]);
 
   // Generate GitHub-style 7-day columns (Monday to Sunday)
@@ -276,13 +279,6 @@ export const ConsistencyHeatmap: React.FC<ConsistencyHeatmapProps> = ({
     };
   }, [activityMap, numWeeks, earliestSessionDateStr]);
 
-  // Auto-scroll to the right (most recent days) on mount and range change
-  useEffect(() => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollLeft = scrollContainerRef.current.scrollWidth;
-    }
-  }, [range, weeks]);
-
   // Color classes for each squished tile
   const getLevelClasses = (level: 0 | 1 | 2 | 3 | 4, isToday: boolean) => {
     const todayRing = isToday ? 'ring-1 ring-[#8bb4cb] ring-offset-1 ring-offset-[#3d5a6c]' : '';
@@ -302,9 +298,14 @@ export const ConsistencyHeatmap: React.FC<ConsistencyHeatmapProps> = ({
     }
   };
 
+  const gridColsStyle = useMemo(
+    () => ({ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }),
+    [weeks.length]
+  );
+
   return (
-    <div className={`bg-[#3d5a6c] border border-[#4e7085] rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5 ${className}`}>
-      {/* Header with Title, Stats & Range Switcher */}
+    <div className={`bg-[#3d5a6c] border border-[#4e7085] rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5 flex flex-col justify-between ${className}`}>
+      {/* Header with Title, Stats & Optional Range Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center space-x-2">
@@ -329,112 +330,97 @@ export const ConsistencyHeatmap: React.FC<ConsistencyHeatmapProps> = ({
           </p>
         </div>
 
-        {/* Range Selector Chips */}
-        <div className="flex items-center space-x-1 bg-[#2d4554] border border-[#3f5d70] p-1 rounded-xl self-start sm:self-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => setRange('90d')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-              range === '90d'
-                ? 'bg-[#8bb4cb] text-[#0e2938] shadow-sm'
-                : 'text-[#cbd5e1] hover:text-white'
-            }`}
-          >
-            90 Days
-          </button>
-          <button
-            type="button"
-            onClick={() => setRange('180d')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-              range === '180d'
-                ? 'bg-[#8bb4cb] text-[#0e2938] shadow-sm'
-                : 'text-[#cbd5e1] hover:text-white'
-            }`}
-          >
-            6 Months
-          </button>
-          <button
-            type="button"
-            onClick={() => setRange('365d')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-              range === '365d'
-                ? 'bg-[#8bb4cb] text-[#0e2938] shadow-sm'
-                : 'text-[#cbd5e1] hover:text-white'
-            }`}
-          >
-            1 Year
-          </button>
-        </div>
+        {/* Range Selector Chips (6 Months / 1 Year only) */}
+        {!hideRangeSelector && (
+          <div className="flex items-center space-x-1 bg-[#2d4554] border border-[#3f5d70] p-1 rounded-xl self-start sm:self-auto shrink-0">
+            <button
+              type="button"
+              onClick={() => handleSetRange('180d')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                range === '180d'
+                  ? 'bg-[#8bb4cb] text-[#0e2938] shadow-sm'
+                  : 'text-[#cbd5e1] hover:text-white'
+              }`}
+            >
+              6 Months
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSetRange('365d')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                range === '365d'
+                  ? 'bg-[#8bb4cb] text-[#0e2938] shadow-sm'
+                  : 'text-[#cbd5e1] hover:text-white'
+              }`}
+            >
+              1 Year
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* GitHub-style Squished Heatmap Container */}
-      <div className="pt-1">
-        <div className="flex gap-[3px] items-start">
-          {/* Day of Week Labels on Left (Mon, Wed, Fri) */}
-          <div className="flex flex-col gap-[3px] text-[9px] text-[#94a3b8] font-mono select-none pr-1.5 shrink-0 pt-[16px]">
-            <span className="h-[12px] flex items-center leading-none">Mon</span>
-            <span className="h-[12px] flex items-center leading-none opacity-0">Tue</span>
-            <span className="h-[12px] flex items-center leading-none">Wed</span>
-            <span className="h-[12px] flex items-center leading-none opacity-0">Thu</span>
-            <span className="h-[12px] flex items-center leading-none">Fri</span>
-            <span className="h-[12px] flex items-center leading-none opacity-0">Sat</span>
-            <span className="h-[12px] flex items-center leading-none opacity-0">Sun</span>
+      {/* Responsive Full-Fit Squished Heatmap (no scrollbars needed) */}
+      <div className="pt-1 w-full">
+        {/* Month Header Row */}
+        <div className="flex items-center gap-1.5 mb-[3px]">
+          <div className="w-6 shrink-0" />
+          <div className="flex-1 grid gap-[2px] sm:gap-[3px] h-[15px] text-[10px] font-mono select-none" style={gridColsStyle}>
+            {weeks.map((w, wIdx) => (
+              <div key={wIdx} className="relative min-w-0">
+                {w.monthLabel && (
+                  <span className="absolute left-0 top-0 whitespace-nowrap font-bold text-[#8bb4cb]">
+                    {w.monthLabel}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 7-Row Grid + Day Labels */}
+        <div className="flex items-stretch gap-1.5">
+          <div className="w-6 shrink-0 grid grid-rows-7 gap-[2px] sm:gap-[3px] text-[9px] text-[#94a3b8] font-mono select-none">
+            <span className="flex items-center leading-none">Mon</span>
+            <span className="flex items-center leading-none opacity-0">Tue</span>
+            <span className="flex items-center leading-none">Wed</span>
+            <span className="flex items-center leading-none opacity-0">Thu</span>
+            <span className="flex items-center leading-none">Fri</span>
+            <span className="flex items-center leading-none opacity-0">Sat</span>
+            <span className="flex items-center leading-none opacity-0">Sun</span>
           </div>
 
-          {/* Scrollable Heatmap Weeks Area */}
-          <div
-            ref={scrollContainerRef}
-            className="flex-1 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-[#4e7085] scrollbar-track-transparent"
-          >
-            <div className="inline-flex flex-col">
-              {/* Month Header Row */}
-              <div className="flex gap-[3px] h-[16px] text-[10px] font-mono select-none mb-[2px]">
-                {weeks.map((w, wIdx) => (
-                  <div key={wIdx} className="w-[12px] text-left shrink-0 relative">
-                    {w.monthLabel && (
-                      <span className="absolute left-0 top-0 whitespace-nowrap font-bold text-[#8bb4cb]">
-                        {w.monthLabel}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
+          <div className="flex-1 grid gap-[2px] sm:gap-[3px]" style={gridColsStyle}>
+            {weeks.map((week) => (
+              <div key={week.weekIndex} className="flex flex-col gap-[2px] sm:gap-[3px] min-w-0">
+                {week.days.map((day) => {
+                  if (day.isFuture) {
+                    return (
+                      <div
+                        key={day.dateStr}
+                        className="w-full aspect-square rounded-[2px] opacity-0 pointer-events-none"
+                      />
+                    );
+                  }
 
-              {/* 7 Rows x N Columns of Squished Squares */}
-              <div className="flex gap-[3px]">
-                {weeks.map((week) => (
-                  <div key={week.weekIndex} className="flex flex-col gap-[3px] shrink-0">
-                    {week.days.map((day) => {
-                      if (day.isFuture) {
-                        return (
-                          <div
-                            key={day.dateStr}
-                            className="w-[12px] h-[12px] rounded-[2px] opacity-0 pointer-events-none"
-                          />
-                        );
-                      }
-
-                      return (
-                        <div
-                          key={day.dateStr}
-                          onMouseEnter={() => setHoveredDay(day)}
-                          onMouseLeave={() => setHoveredDay(null)}
-                          className={`w-[12px] h-[12px] rounded-[2px] border transition-transform duration-75 hover:scale-150 hover:z-20 cursor-pointer ${getLevelClasses(
-                            day.level,
-                            day.isToday
-                          )}`}
-                          title={`${day.fullDateLabel}: ${
-                            day.count > 0
-                              ? `${day.routines.join(', ') || 'Workout'} (${day.setsCount} sets)`
-                              : 'Rest Day'
-                          }`}
-                        />
-                      );
-                    })}
-                  </div>
-                ))}
+                  return (
+                    <div
+                      key={day.dateStr}
+                      onMouseEnter={() => setHoveredDay(day)}
+                      onMouseLeave={() => setHoveredDay(null)}
+                      className={`w-full aspect-square rounded-[2px] border transition-transform duration-75 hover:scale-125 hover:z-20 cursor-pointer ${getLevelClasses(
+                        day.level,
+                        day.isToday
+                      )}`}
+                      title={`${day.fullDateLabel}: ${
+                        day.count > 0
+                          ? `${day.routines.join(', ') || 'Workout'} (${day.setsCount} sets)`
+                          : 'Rest Day'
+                      }`}
+                    />
+                  );
+                })}
               </div>
-            </div>
+            ))}
           </div>
         </div>
       </div>

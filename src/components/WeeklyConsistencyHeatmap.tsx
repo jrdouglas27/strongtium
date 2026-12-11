@@ -1,11 +1,15 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Calendar } from 'lucide-react';
 import { useWorkout } from '../context/WorkoutContext';
 import { toLocalISODate, formatDate, getBaseExerciseName, countEffectiveSets } from '../lib/calculations';
+import { HeatmapRange } from './ConsistencyHeatmap';
 
 interface WeeklyConsistencyHeatmapProps {
   title?: string;
-  defaultRange?: '90d' | '180d' | '365d';
+  defaultRange?: HeatmapRange;
+  range?: HeatmapRange;
+  onRangeChange?: (range: HeatmapRange) => void;
+  hideRangeSelector?: boolean;
   className?: string;
 }
 
@@ -25,12 +29,19 @@ interface WeeklyBucketData {
 export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> = ({
   title = 'Weekly Consistency Heatmap',
   defaultRange = '180d',
+  range: controlledRange,
+  onRangeChange,
+  hideRangeSelector = false,
   className = '',
 }) => {
   const { sessions, routines } = useWorkout();
-  const [range, setRange] = useState<'90d' | '180d' | '365d'>(defaultRange);
+  const [internalRange, setInternalRange] = useState<HeatmapRange>(defaultRange);
+  const range = controlledRange ?? internalRange;
+  const handleSetRange = (next: HeatmapRange) => {
+    setInternalRange(next);
+    onRangeChange?.(next);
+  };
   const [hoveredWeek, setHoveredWeek] = useState<WeeklyBucketData | null>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Map active workout days by local date string (YYYY-MM-DD)
   const activityMap = useMemo(() => {
@@ -108,16 +119,7 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
   }, [activityMap]);
 
   const numWeeks = useMemo(() => {
-    switch (range) {
-      case '90d':
-        return 14;
-      case '180d':
-        return 26;
-      case '365d':
-        return 52;
-      default:
-        return 26;
-    }
+    return range === '365d' ? 52 : 26;
   }, [range]);
 
   const {
@@ -260,13 +262,6 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
     };
   }, [activityMap, numWeeks, earliestSessionDateStr]);
 
-  // Auto-scroll to most recent weeks
-  useEffect(() => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollLeft = scrollContainerRef.current.scrollWidth;
-    }
-  }, [range, weeks]);
-
   const getLevelClasses = (level: 0 | 1 | 2 | 3 | 4, isCurrentWeek: boolean) => {
     const currentRing = isCurrentWeek
       ? 'ring-1 ring-[#8bb4cb] ring-offset-1 ring-offset-[#3d5a6c]'
@@ -287,9 +282,14 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
     }
   };
 
+  const gridColsStyle = useMemo(
+    () => ({ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }),
+    [weeks.length]
+  );
+
   return (
     <div className={`bg-[#3d5a6c] border border-[#4e7085] rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5 flex flex-col justify-between ${className}`}>
-      {/* Header with Title, Stats & Range Switcher */}
+      {/* Header with Title, Stats & Optional Range Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center space-x-2">
@@ -314,95 +314,80 @@ export const WeeklyConsistencyHeatmap: React.FC<WeeklyConsistencyHeatmapProps> =
           </p>
         </div>
 
-        {/* Range Selector Chips */}
-        <div className="flex items-center space-x-1 bg-[#2d4554] border border-[#3f5d70] p-1 rounded-xl self-start sm:self-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => setRange('90d')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-              range === '90d'
-                ? 'bg-[#8bb4cb] text-[#0e2938] shadow-sm'
-                : 'text-[#cbd5e1] hover:text-white'
-            }`}
-          >
-            90 Days
-          </button>
-          <button
-            type="button"
-            onClick={() => setRange('180d')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-              range === '180d'
-                ? 'bg-[#8bb4cb] text-[#0e2938] shadow-sm'
-                : 'text-[#cbd5e1] hover:text-white'
-            }`}
-          >
-            6 Months
-          </button>
-          <button
-            type="button"
-            onClick={() => setRange('365d')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-              range === '365d'
-                ? 'bg-[#8bb4cb] text-[#0e2938] shadow-sm'
-                : 'text-[#cbd5e1] hover:text-white'
-            }`}
-          >
-            1 Year
-          </button>
-        </div>
+        {/* Range Selector Chips (6 Months / 1 Year only) */}
+        {!hideRangeSelector && (
+          <div className="flex items-center space-x-1 bg-[#2d4554] border border-[#3f5d70] p-1 rounded-xl self-start sm:self-auto shrink-0">
+            <button
+              type="button"
+              onClick={() => handleSetRange('180d')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                range === '180d'
+                  ? 'bg-[#8bb4cb] text-[#0e2938] shadow-sm'
+                  : 'text-[#cbd5e1] hover:text-white'
+              }`}
+            >
+              6 Months
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSetRange('365d')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                range === '365d'
+                  ? 'bg-[#8bb4cb] text-[#0e2938] shadow-sm'
+                  : 'text-[#cbd5e1] hover:text-white'
+              }`}
+            >
+              1 Year
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Weekly Aggregated Heatmap Container */}
-      <div className="pt-1">
-        <div className="flex gap-[3px] items-start">
-          {/* Left Axis Label matching Daily Heatmap alignment */}
-          <div className="flex flex-col justify-center h-[102px] mt-[18px] text-[9px] text-[#94a3b8] font-mono select-none pr-1.5 shrink-0">
+      {/* Responsive Full-Fit Weekly Heatmap (no scrollbars needed) */}
+      <div className="pt-1 w-full flex-1 flex flex-col justify-center">
+        {/* Month Header Row */}
+        <div className="flex items-center gap-1.5 mb-[3px]">
+          <div className="w-5 shrink-0" />
+          <div className="flex-1 grid gap-[2px] sm:gap-[3px] h-[15px] text-[10px] font-mono select-none" style={gridColsStyle}>
+            {weeks.map((w) => (
+              <div key={w.weekIndex} className="relative min-w-0">
+                {w.monthLabel && (
+                  <span className="absolute left-0 top-0 whitespace-nowrap font-bold text-[#8bb4cb]">
+                    {w.monthLabel}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 1 Aggregated Block per Week */}
+        <div className="flex items-stretch gap-1.5 flex-1 min-h-[112px]">
+          <div className="w-5 shrink-0 flex items-center text-[9px] text-[#94a3b8] font-mono select-none">
             <span>Wk</span>
           </div>
 
-          {/* Scrollable Weekly Columns */}
-          <div
-            ref={scrollContainerRef}
-            className="flex-1 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-[#4e7085] scrollbar-track-transparent"
-          >
-            <div className="inline-flex flex-col">
-              {/* Month Header Row */}
-              <div className="flex gap-[3px] h-[16px] text-[10px] font-mono select-none mb-[2px]">
-                {weeks.map((w) => (
-                  <div key={w.weekIndex} className="w-[16px] text-left shrink-0 relative">
-                    {w.monthLabel && (
-                      <span className="absolute left-0 top-0 whitespace-nowrap font-bold text-[#8bb4cb]">
-                        {w.monthLabel}
-                      </span>
-                    )}
-                  </div>
-                ))}
+          <div className="flex-1 grid gap-[2px] sm:gap-[3px]" style={gridColsStyle}>
+            {weeks.map((week) => (
+              <div
+                key={week.weekIndex}
+                onMouseEnter={() => setHoveredWeek(week)}
+                onMouseLeave={() => setHoveredWeek(null)}
+                className={`w-full h-full min-h-[112px] rounded-[3px] border transition-transform duration-75 hover:scale-y-105 hover:scale-x-110 hover:z-20 cursor-pointer flex items-end justify-center pb-1 select-none min-w-0 ${getLevelClasses(
+                  week.level,
+                  week.isCurrentWeek
+                )}`}
+                title={`${week.rangeLabel}: ${week.activeDaysCount} ${
+                  week.activeDaysCount === 1 ? 'session' : 'sessions'
+                }${week.setsCount > 0 ? ` (${week.setsCount} sets)` : ''}`}
+              >
+                {week.activeDaysCount > 0 && (
+                  <span className="text-[9px] font-mono font-extrabold leading-none">
+                    {week.activeDaysCount}
+                  </span>
+                )}
               </div>
-
-              {/* 1 Aggregated Block per Week (matching 102px vertical height of 7 daily squares) */}
-              <div className="flex gap-[3px]">
-                {weeks.map((week) => (
-                  <div
-                    key={week.weekIndex}
-                    onMouseEnter={() => setHoveredWeek(week)}
-                    onMouseLeave={() => setHoveredWeek(null)}
-                    className={`w-[16px] h-[102px] rounded-[3px] border transition-transform duration-75 hover:scale-y-105 hover:scale-x-110 hover:z-20 cursor-pointer flex items-end justify-center pb-1 select-none ${getLevelClasses(
-                      week.level,
-                      week.isCurrentWeek
-                    )}`}
-                    title={`${week.rangeLabel}: ${week.activeDaysCount} ${
-                      week.activeDaysCount === 1 ? 'session' : 'sessions'
-                    }${week.setsCount > 0 ? ` (${week.setsCount} sets)` : ''}`}
-                  >
-                    {week.activeDaysCount > 0 && (
-                      <span className="text-[9px] font-mono font-extrabold leading-none">
-                        {week.activeDaysCount}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </div>

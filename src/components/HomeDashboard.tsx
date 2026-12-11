@@ -43,7 +43,7 @@ import {
   getTimeDomain,
   getWeightYDomain,
 } from '../lib/calculations';
-import { ConsistencyHeatmap } from './ConsistencyHeatmap';
+import { ConsistencyHeatmap, HeatmapRange } from './ConsistencyHeatmap';
 import { WeeklyConsistencyHeatmap } from './WeeklyConsistencyHeatmap';
 
 interface HomeDashboardProps {
@@ -53,6 +53,7 @@ interface HomeDashboardProps {
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
   const { user } = useAuth();
   const { routines, sessions, personalRecords, loadStarterRoutines } = useWorkout();
+  const [heatmapRange, setHeatmapRange] = useState<HeatmapRange>('180d');
 
   // User display name from metadata or email
   const userGreeting = useMemo(() => {
@@ -815,10 +816,58 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Side-by-Side Daily & Weekly Consistency Heatmaps */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ConsistencyHeatmap title="Consistency Activity Heatmap" defaultRange="180d" />
-        <WeeklyConsistencyHeatmap title="Weekly Consistency Heatmap" defaultRange="180d" />
+      {/* Shared Time Selector + Daily & Weekly Consistency Heatmaps */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center space-x-2">
+            <Calendar className="w-4 h-4 text-[#8bb4cb]" />
+            <h3 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
+              Consistency Activity
+            </h3>
+          </div>
+
+          <div className="flex items-center space-x-1 bg-[#2d4554] border border-[#3f5d70] p-1 rounded-xl shrink-0">
+            <button
+              type="button"
+              onClick={() => setHeatmapRange('180d')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                heatmapRange === '180d'
+                  ? 'bg-[#8bb4cb] text-[#0e2938] shadow-sm'
+                  : 'text-[#cbd5e1] hover:text-white'
+              }`}
+            >
+              6 Months
+            </button>
+            <button
+              type="button"
+              onClick={() => setHeatmapRange('365d')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                heatmapRange === '365d'
+                  ? 'bg-[#8bb4cb] text-[#0e2938] shadow-sm'
+                  : 'text-[#cbd5e1] hover:text-white'
+              }`}
+            >
+              1 Year
+            </button>
+          </div>
+        </div>
+
+        <div
+          className={`grid grid-cols-1 ${
+            heatmapRange === '180d' ? 'lg:grid-cols-2' : ''
+          } gap-6`}
+        >
+          <ConsistencyHeatmap
+            title="Daily Activity Heatmap"
+            range={heatmapRange}
+            hideRangeSelector
+          />
+          <WeeklyConsistencyHeatmap
+            title="Weekly Consistency Heatmap"
+            range={heatmapRange}
+            hideRangeSelector
+          />
+        </div>
       </div>
 
       {/* Lower Row: Recent PR Trophies + Last Workout Session Recap */}
