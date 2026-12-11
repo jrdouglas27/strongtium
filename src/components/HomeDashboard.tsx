@@ -43,6 +43,7 @@ import {
   getWeightYDomain,
 } from '../lib/calculations';
 import { ConsistencyHeatmap } from './ConsistencyHeatmap';
+import { WeeklyConsistencyHeatmap } from './WeeklyConsistencyHeatmap';
 
 interface HomeDashboardProps {
   onNavigate: (tab: TabType) => void;
@@ -803,8 +804,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Consistency Heatmap Card */}
-      <ConsistencyHeatmap title="Consistency Activity Heatmap" defaultRange="180d" />
+      {/* Side-by-Side Daily & Weekly Consistency Heatmaps */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <ConsistencyHeatmap title="Consistency Activity Heatmap" defaultRange="180d" />
+        <WeeklyConsistencyHeatmap title="Weekly Consistency Heatmap" defaultRange="180d" />
+      </div>
 
       {/* Lower Row: Recent PR Trophies + Last Workout Session Recap */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
