@@ -9,13 +9,98 @@ export interface EducationTopic {
   content: React.ReactNode;
 }
 
-// Intentionally empty initially — add recurring questions & explanations here
-export const EDUCATION_TOPICS: EducationTopic[] = [];
+export const EDUCATION_TOPICS: EducationTopic[] = [
+  {
+    id: 'optimising-rest-between-sets',
+    question: 'Optimising Rest Between Sets: Short Rests vs. Full Recovery for Hypertrophy',
+    category: 'Hypertrophy & Programming',
+    summary:
+      'Why longer rest intervals (1.5–4 minutes) outperform short, incomplete rests on a set-for-set basis by preserving mechanical tension and motor-unit recruitment.',
+    content: (
+      <div className="space-y-3.5">
+        <p>
+          For decades, conventional bodybuilding wisdom claimed that short rest intervals (30–60
+          seconds) maximise hypertrophy by keeping muscles partially fatigued, trapping
+          metabolites, and spiking acute growth hormone. Modern resistance-training research has
+          largely overturned this view:{' '}
+          <strong className="text-white">
+            longer rest periods generally produce equal or superior muscle growth
+          </strong>
+          , primarily because <strong className="text-[#8fb89e]">mechanical tension</strong>—not
+          metabolic burn—is the dominant driver of hypertrophy.
+        </p>
+
+        <p>
+          Muscle fibres grow when high-threshold motor units are recruited and contract forcefully
+          against high tension. During a hard set taken close to failure, two forms of fatigue
+          accumulate: <strong className="text-white">local peripheral fatigue</strong> (inorganic
+          phosphate, hydrogen ions, and phosphocreatine depletion) and{' '}
+          <strong className="text-white">transient central nervous system (CNS) fatigue</strong>,
+          which temporarily reduces neural drive.
+        </p>
+
+        <div className="space-y-2">
+          <p>
+            When you rest only 45–60 seconds, phosphocreatine is only partially replenished and CNS
+            fatigue remains elevated. Starting the next set unrecovered has two drawbacks:
+          </p>
+          <ul className="list-disc pl-5 space-y-1.5 text-[#cbd5e1]">
+            <li>
+              <strong className="text-white">Reduced effective volume:</strong> Reps drop sharply on
+              subsequent sets (e.g., <code className="text-[#8bb4cb]">12 → 7 → 5</code> instead of{' '}
+              <code className="text-[#8fb89e]">12 → 11 → 10</code>), cutting the total number of
+              high-tension stimulating reps.
+            </li>
+            <li>
+              <strong className="text-white">Blunted motor-unit recruitment:</strong> Lingering
+              central and metabolite-induced afferent fatigue can inhibit full recruitment of the
+              largest, most growth-prone fast-twitch fibres, even though the set feels intensely
+              painful.
+            </li>
+          </ul>
+        </div>
+
+        <p>
+          By contrast, resting long enough for near-complete recovery restores neural drive and
+          ATP-PCr capacity, allowing every working set to sustain high force output and accumulate
+          more quality reps near true mechanical failure.
+        </p>
+
+        <div className="bg-[#223541] border border-[#3f5d70] rounded-xl p-3.5 space-y-1.5">
+          <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#8bb4cb]">
+            Practical Guidelines
+          </h4>
+          <ul className="list-disc pl-5 space-y-1 text-xs text-[#e2e8f0]">
+            <li>
+              <strong className="text-white">Compound movements</strong> (squats, presses, rows,
+              RDLs): Rest <strong className="text-[#8fb89e]">2.5 to 4 minutes</strong> so
+              cardiovascular and systemic fatigue do not limit target-muscle tension.
+            </li>
+            <li>
+              <strong className="text-white">Isolation and smaller-muscle movements</strong> (curls,
+              lateral raises, calf raises): Rest{' '}
+              <strong className="text-[#8fb89e]">1.5 to 2.5 minutes</strong>, since local and
+              central fatigue dissipate faster.
+            </li>
+            <li>
+              <strong className="text-white">Time-crunched sessions:</strong> Shorter rests (60–90
+              seconds) can still build similar muscle if you perform an extra set to make up for the
+              lost stimulating reps—making rest length ultimately an efficiency trade-off per set,
+              where fuller recovery maximises hypertrophy per set.
+            </li>
+          </ul>
+        </div>
+      </div>
+    ),
+  },
+];
 
 export const EducationView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(
+    EDUCATION_TOPICS[0]?.id || null
+  );
 
   const categories = useMemo(() => {
     const set = new Set<string>();
