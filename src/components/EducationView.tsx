@@ -93,6 +93,90 @@ export const EDUCATION_TOPICS: EducationTopic[] = [
       </div>
     ),
   },
+  {
+    id: 'optimal-movement-frequency',
+    question: 'Optimal Movement Frequency: How Often Should You Repeat an Exercise?',
+    category: 'Hypertrophy & Programming',
+    summary:
+      'Why training a movement or muscle pattern 2–3 times per week hits the sweet spot between neural skill acquisition, recovery kinetics, and per-session fatigue limits.',
+    content: (
+      <div className="space-y-3.5">
+        <p>
+          When weekly set volume is low, training a movement once per week produces similar muscle
+          growth to splitting those sets across multiple days. However, once total weekly volume
+          rises to moderate or high levels,{' '}
+          <strong className="text-white">
+            repeating a movement pattern <span className="text-[#8fb89e]">2 to 3 times per week</span>{' '}
+            consistently outperforms once-weekly marathon sessions
+          </strong>{' '}
+          by keeping per-set quality high and accelerating neurological skill.
+        </p>
+
+        <p>
+          In a single workout, hypertrophy stimulus plateaus after roughly{' '}
+          <strong className="text-white">6 to 8 hard sets</strong> for the same muscle group. Beyond
+          that ceiling, local fatigue and central nervous system (CNS) fatigue accumulate faster
+          than additional growth signalling—turning extra sets into disproportionately fatiguing
+          &ldquo;junk volume&rdquo; that degrades force output and delays recovery.
+        </p>
+
+        <div className="space-y-2">
+          <p>
+            Distributing those sets across multiple weekly exposures unlocks two key advantages:
+          </p>
+          <ul className="list-disc pl-5 space-y-1.5 text-[#cbd5e1]">
+            <li>
+              <strong className="text-white">Recovery &amp; protein-synthesis timing:</strong> In
+              trained lifters, myofibrillar muscle protein synthesis peaks within 24 hours and
+              returns near baseline within{' '}
+              <strong className="text-[#8fb89e]">36 to 48 hours</strong> when session volume is
+              moderate. Waiting a full seven days leaves several days of untapped growth potential
+              once local fatigue has cleared.
+            </li>
+            <li>
+              <strong className="text-white">Motor learning &amp; coordination:</strong> Every lift
+              is a motor skill. Repeating the exact movement more frequently sharpens inter- and
+              intra-muscular coordination, groove consistency, and confidence under load—driving
+              faster progressive overload than sporadic weekly practice.
+            </li>
+          </ul>
+        </div>
+
+        <p>
+          The upper limit on frequency is dictated not just by muscle recovery, but by{' '}
+          <strong className="text-white">connective tissue and joint stress</strong>. Hammering the
+          exact same heavy compound lift every 48 hours can outpace tendon recovery even when the
+          muscle feels ready.
+        </p>
+
+        <div className="bg-[#223541] border border-[#3f5d70] rounded-xl p-3.5 space-y-1.5">
+          <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#8bb4cb]">
+            Practical Guidelines
+          </h4>
+          <ul className="list-disc pl-5 space-y-1 text-xs text-[#e2e8f0]">
+            <li>
+              <strong className="text-white">Hypertrophy sweet spot:</strong> Train each major
+              movement pattern <strong className="text-[#8fb89e]">2 to 3 times per week</strong>{' '}
+              with <strong className="text-white">3–6 hard sets per session</strong>, leaving{' '}
+              <code className="text-[#8bb4cb]">48–72 hours</code> between exposures.
+            </li>
+            <li>
+              <strong className="text-white">Mastering a specific lift:</strong> Repeat the{' '}
+              <em>exact</em> exercise <strong className="text-[#8fb89e]">2–3× weekly</strong> when
+              building skill or strength on a priority movement, keeping 1–2 reps in reserve so
+              systemic and joint fatigue remain manageable.
+            </li>
+            <li>
+              <strong className="text-white">Managing joint wear (A/B variations):</strong> For
+              heavy axial or joint-taxing lifts, train the muscle pattern twice weekly using two
+              complementary variations (e.g., barbell bench on Session A, incline dumbbell press on
+              Session B) to sustain high mechanical tension while rotating joint stress.
+            </li>
+          </ul>
+        </div>
+      </div>
+    ),
+  },
 ];
 
 export const EducationView: React.FC = () => {
